@@ -1,0 +1,9 @@
+# Stratz API Token Configuration
+# Get your token at: https://stratz.com/api
+#
+# Copy this file to gradle.properties and fill in your token:
+#   cp gradle.properties.example gradle.properties
+#
+# IMPORTANT: gradle.properties is in .gitignore and should NEVER be committed!
+
+stratzApiToken=YOUR_STRATZ_API_TOKEN_HERE

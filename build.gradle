@@ -1,0 +1,19 @@
+group = 'com.batrobot'
+version = '1.0.0'
+
+subprojects {
+    apply plugin: 'java'
+    
+    group = rootProject.group
+    version = rootProject.version
+    
+    java {
+        toolchain {
+            languageVersion = JavaLanguageVersion.of(21)
+        }
+    }
+    
+    repositories {
+        mavenCentral()
+    }
+}

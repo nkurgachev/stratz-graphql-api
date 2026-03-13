@@ -1,0 +1,132 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'com.netflix.dgs.codegen' version '8.3.0'
+}
+
+dependencies {
+    // API dependencies - will be transitively available to consumers
+    api 'com.netflix.graphql.dgs:graphql-dgs-client:11.1.0'
+    api 'com.netflix.graphql.dgs.codegen:graphql-dgs-codegen-shared-core:8.3.0'
+    api 'com.fasterxml.jackson.core:jackson-databind:2.20.2'
+    api 'com.graphql-java:graphql-java:25.0'
+    
+    compileOnly 'org.projectlombok:lombok:1.18.42'
+    annotationProcessor 'org.projectlombok:lombok:1.18.42'
+}
+
+// Apply schema management tasks from separate file
+apply from: "$rootDir/gradle/schemaTasks.groovy"
+
+generateJava {
+    schemaPaths = ["${projectDir}/src/main/resources/graphql/schema.graphqls"]
+    packageName = 'com.batrobot.stratz.generated'
+    
+    // Генерируем Client API
+    generateClientv2 = true
+    
+    // Генерация типов
+    generateDataTypes = true
+    
+    // Короткие имена projection
+    shortProjectionNames = true
+    
+    // Type mappings
+    typeMapping = [
+        'Long': 'java.lang.Long',
+        'Short': 'java.lang.Short',
+        'Byte': 'java.lang.Byte',
+        'DateTime': 'java.time.OffsetDateTime',
+        'Decimal': 'java.math.BigDecimal',
+        'Guid': 'java.util.UUID',
+        'UShort': 'java.lang.Integer'
+    ]
+}
+
+// Ensure codegen runs before compilation
+tasks.named('compileJava') {
+    dependsOn 'generateJava'
+}
+
+// Отключаем автоматическое скачивание - делаем только по запросу
+// Используем downloadAndPatchSchema вместо downloadSchema
+// tasks.named('generateJava') {
+//     dependsOn 'downloadSchema'
+// }
+
+// tasks.named('processResources') {
+//     dependsOn 'downloadSchema'
+// }
+
+// Новая задача: скачать схему и пропатчить её для работы с DGS Codegen
+task downloadAndPatchSchema {
+    group = 'stratz'
+    description = 'Download Stratz schema and patch it to work with DGS Codegen Client API'
+    
+    dependsOn 'downloadSchema'
+    
+    doLast {
+        def schemaFile = file("${projectDir}/src/main/resources/graphql/schema.graphqls")
+        
+        println "📝 Patching schema to enable Client API generation..."
+        
+        def originalContent = schemaFile.text
+        def patchedContent = originalContent
+        
+        // 1. Заменяем schema { query: DotaQuery } на стандартное определение
+        patchedContent = patchedContent.replaceAll(
+            /schema\s*\{\s*query:\s*DotaQuery\s*mutation:\s*DotaMutation\s*subscription:\s*DotaSubscription\s*\}/,
+            '# schema definition removed for DGS Codegen compatibility'
+        )
+        
+        // 2. Переименовываем DotaQuery в Query
+        patchedContent = patchedContent.replaceAll(/type DotaQuery\s*\{/, 'type Query {')
+        
+        // 3. Переименовываем DotaMutation в Mutation
+        patchedContent = patchedContent.replaceAll(/type DotaMutation\s*\{/, 'type Mutation {')
+        
+        // 4. Переименовываем DotaSubscription в Subscription  
+        patchedContent = patchedContent.replaceAll(/type DotaSubscription\s*\{/, 'type Subscription {')
+        
+        // Сохраняем пропатченную схему
+        schemaFile.text = patchedContent
+        
+        println "✅ Schema patched successfully!"
+        println "   - Removed custom schema definition"
+        println "   - Renamed DotaQuery → Query"
+        println "   - Renamed DotaMutation → Mutation"  
+        println "   - Renamed DotaSubscription → Subscription"
+        println ""
+        println "Now run: gradlew :codegen:clean :codegen:generateJava"
+    }
+}
+
+sourceSets {
+    main {
+        java {
+            srcDirs = ['build/generated/sources/dgs-codegen']
+        }
+    }
+}
+
+// Исключаем examples из компиляции
+tasks.withType(JavaCompile) {
+    exclude '**/datafetchers/**'
+}
+
+// Publishing configuration
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            from components.java
+            
+            groupId = project.group
+            artifactId = 'stratz-graphql-api-codegen'
+            version = project.version
+        }
+    }
+    
+    repositories {
+        mavenLocal()
+    }
+}
