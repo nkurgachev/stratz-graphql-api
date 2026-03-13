@@ -7,3 +7,11 @@
 # IMPORTANT: gradle.properties is in .gitignore and should NEVER be committed!
 
 stratzApiToken=YOUR_STRATZ_API_TOKEN_HERE
+
+# Maven Central (OSSRH) credentials
+ossrhUsername=YOUR_OSSRH_USERNAME
+ossrhPassword=YOUR_OSSRH_PASSWORD
+
+# ASCII-armored private key content (single line with \n escapes)
+signingKey=-----BEGIN PGP PRIVATE KEY BLOCK-----\n...\n-----END PGP PRIVATE KEY BLOCK-----
+signingPassword=YOUR_GPG_KEY_PASSPHRASE

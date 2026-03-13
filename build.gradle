@@ -1,5 +1,17 @@
-group = 'com.batrobot'
-version = '1.0.0'
+group = 'io.github.nkurgachev'
+version = (findProperty('releaseVersion') ?: '1.0.1').toString()
+
+ext {
+    sonatypeNamespace = 'io.github.nkurgachev'
+    projectUrl = 'https://github.com/nkurgachev/stratz-graphql-api'
+    scmConnection = 'scm:git:git://github.com/nkurgachev/stratz-graphql-api.git'
+    scmDeveloperConnection = 'scm:git:ssh://github.com:nkurgachev/stratz-graphql-api.git'
+    licenseName = 'MIT License'
+    licenseUrl = 'https://opensource.org/licenses/MIT'
+    developerId = 'nkurgachev'
+    developerName = 'Nikita Kurgachev'
+    developerEmail = 'nkurgachev@users.noreply.github.com'
+}
 
 subprojects {
     apply plugin: 'java'
@@ -11,6 +23,13 @@ subprojects {
         toolchain {
             languageVersion = JavaLanguageVersion.of(21)
         }
+
+        withSourcesJar()
+        withJavadocJar()
+    }
+
+    tasks.withType(Javadoc).configureEach {
+        options.addStringOption('Xdoclint:none', '-quiet')
     }
     
     repositories {

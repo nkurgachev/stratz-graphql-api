@@ -1,4 +1,4 @@
-package com.batrobot.stratz.client;
+package io.github.nkurgachev.stratz.client;
 
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;

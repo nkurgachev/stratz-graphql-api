@@ -1,10 +1,10 @@
-package com.batrobot.stratz.client;
+package io.github.nkurgachev.stratz.client;
 
-import com.batrobot.stratz.client.exception.StratzAuthException;
-import com.batrobot.stratz.client.exception.StratzGraphQLException;
-import com.batrobot.stratz.client.exception.StratzRateLimitException;
-import com.batrobot.stratz.client.exception.StratzServerException;
-import com.batrobot.stratz.client.exception.base.StratzApiException;
+import io.github.nkurgachev.stratz.client.exception.StratzAuthException;
+import io.github.nkurgachev.stratz.client.exception.StratzGraphQLException;
+import io.github.nkurgachev.stratz.client.exception.StratzRateLimitException;
+import io.github.nkurgachev.stratz.client.exception.StratzServerException;
+import io.github.nkurgachev.stratz.client.exception.base.StratzApiException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 

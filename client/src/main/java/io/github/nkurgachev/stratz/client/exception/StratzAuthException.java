@@ -1,6 +1,6 @@
-package com.batrobot.stratz.client.exception;
+package io.github.nkurgachev.stratz.client.exception;
 
-import com.batrobot.stratz.client.exception.base.StratzApiException;
+import io.github.nkurgachev.stratz.client.exception.base.StratzApiException;
 
 /**
  * Thrown when Stratz API returns HTTP 401 Unauthorized.

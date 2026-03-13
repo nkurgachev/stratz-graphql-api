@@ -1,6 +1,7 @@
 plugins {
     id 'java-library'
     id 'maven-publish'
+    id 'signing'
     id 'com.netflix.dgs.codegen' version '8.3.0'
 }
 
@@ -20,7 +21,7 @@ apply from: "$rootDir/gradle/schemaTasks.groovy"
 
 generateJava {
     schemaPaths = ["${projectDir}/src/main/resources/graphql/schema.graphqls"]
-    packageName = 'com.batrobot.stratz.generated'
+    packageName = 'io.github.nkurgachev.stratz.generated'
     
     // Генерируем Client API
     generateClientv2 = true
@@ -45,6 +46,14 @@ generateJava {
 
 // Ensure codegen runs before compilation
 tasks.named('compileJava') {
+    dependsOn 'generateJava'
+}
+
+tasks.named('sourcesJar') {
+    dependsOn 'generateJava'
+}
+
+tasks.named('javadoc') {
     dependsOn 'generateJava'
 }
 
@@ -123,10 +132,80 @@ publishing {
             groupId = project.group
             artifactId = 'stratz-graphql-api-codegen'
             version = project.version
+
+            pom {
+                name = 'Stratz GraphQL API Codegen Models'
+                description = 'Generated Java GraphQL models and query types for Stratz API'
+                url = rootProject.ext.projectUrl
+
+                licenses {
+                    license {
+                        name = rootProject.ext.licenseName
+                        url = rootProject.ext.licenseUrl
+                    }
+                }
+
+                developers {
+                    developer {
+                        id = rootProject.ext.developerId
+                        name = rootProject.ext.developerName
+                        email = rootProject.ext.developerEmail
+                    }
+                }
+
+                scm {
+                    connection = rootProject.ext.scmConnection
+                    developerConnection = rootProject.ext.scmDeveloperConnection
+                    url = rootProject.ext.projectUrl
+                }
+            }
         }
     }
     
     repositories {
+        def ossrhUsername = findProperty('ossrhUsername') ?: System.getenv('OSSRH_USERNAME')
+        def ossrhPassword = findProperty('ossrhPassword') ?: System.getenv('OSSRH_PASSWORD')
+
+        if (ossrhUsername && ossrhPassword) {
+            maven {
+                name = 'OSSRH'
+                def releasesRepoUrl = uri('https://ossrh-staging-api.central.sonatype.com/service/local/staging/deploy/maven2/')
+                def snapshotsRepoUrl = uri('https://central.sonatype.com/repository/maven-snapshots/')
+                url = version.endsWith('SNAPSHOT') ? snapshotsRepoUrl : releasesRepoUrl
+
+                credentials {
+                    username = ossrhUsername
+                    password = ossrhPassword
+                }
+            }
+        }
+
         mavenLocal()
     }
+}
+
+signing {
+    def signingUseGpgCmd = (findProperty('signingUseGpgCmd') ?: System.getenv('SIGNING_USE_GPG_CMD'))
+        ?.toString()
+        ?.toBoolean()
+    def signingKey = findProperty('signingKey') ?: System.getenv('SIGNING_KEY')
+    def signingPassword = findProperty('signingPassword') ?: System.getenv('SIGNING_PASSWORD')
+
+    if (signingUseGpgCmd) {
+        useGpgCmd()
+    } else if (signingKey && signingPassword) {
+        def normalizedSigningKey = signingKey
+            .replace('\\r\\n', '\n')
+            .replace('\\n', '\n')
+            .trim()
+        useInMemoryPgpKeys(normalizedSigningKey, signingPassword)
+    }
+
+    required {
+        gradle.taskGraph.allTasks.any { task ->
+            task.name.toLowerCase().contains('publish') && !task.name.toLowerCase().contains('mavenlocal')
+        }
+    }
+
+    sign publishing.publications.mavenJava
 }
